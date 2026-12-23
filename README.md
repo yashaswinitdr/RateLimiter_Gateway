@@ -1,6 +1,6 @@
 # Rate Limiter Gateway
 
-[![CI](https://github.com/yashaswini-tdr/RateLimiter_Gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/yashaswini-tdr/RateLimiter_Gateway/actions/workflows/ci.yml)
+[![CI](https://github.com/yashaswinitdr/RateLimiter_Gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/yashaswinitdr/RateLimiter_Gateway/actions/workflows/ci.yml)
 
 A small API gateway built with Spring Boot. It checks who is calling, limits how many requests each client can make, and forwards the allowed ones to a backend service. It uses JWT login and a token bucket stored in Redis, with a separate limit for each role.
 
