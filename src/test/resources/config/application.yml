@@ -1,0 +1,12 @@
+# Loaded on top of src/main/resources/application.yml when tests run.
+# Tests use their own Redis on port 6380, so they never touch the one on 6379.
+spring:
+  data:
+    redis:
+      port: 6380
+
+# Fake values for tests only.
+auth:
+  jwt-secret: test-only-secret-that-is-long-enough-123
+  demo-user-password: test-user-password
+  demo-admin-password: test-admin-password

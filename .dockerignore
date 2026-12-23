@@ -1,0 +1,4 @@
+# Send only what the build needs. This also keeps .env out of the image.
+*
+!pom.xml
+!src/main

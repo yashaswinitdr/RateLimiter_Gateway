@@ -1,14 +1,57 @@
-version: '3.8'
+# The whole system: Nginx -> three gateway instances -> sample backend, with one Redis.
+# Only Nginx can be reached from outside. Secrets come from .env.
+name: rate-limiter
 
 services:
+  nginx:
+    image: nginx:1.28-alpine
+    ports:
+      - "127.0.0.1:8090:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+
+  app:
+    build: .
+    image: rate-limiter:local
+    deploy:
+      replicas: 3
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env and fill it in}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?Copy .env.example to .env and fill it in}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?Copy .env.example to .env and fill it in}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      PRODUCTS_URL: http://products:8081
+    healthcheck:
+      # Healthy means the app accepts connections.
+      test: ["CMD", "nc", "-z", "localhost", "8080"]
+      interval: 5s
+      retries: 30
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # Sample backend. It has no "ports", so only the gateway can reach it.
+  products:
+    build: ./sample-backend
+    image: rate-limiter-sample-backend:local
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "8081"]
+      interval: 5s
+      retries: 30
+
   redis:
     image: redis:7-alpine
-    container_name: rate-limiter-redis
-    ports:
-      - "6379:6379"
+    command: redis-server --appendonly yes
     volumes:
       - redis-data:/data
-    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
 
 volumes:
   redis-data:

@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The workflow only needs to read the code.
+permissions:
+  contents: read
+
+jobs:
+  java-tests:
+    name: Java tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      # The tests expect Redis on port 6380.
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Build and test
+        run: bash mvnw -B verify
+
+  whole-system:
+    name: Whole system in Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create throwaway secrets for this run
+        run: |
+          for name in JWT_SECRET DEMO_USER_PASSWORD DEMO_ADMIN_PASSWORD; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> .env
+          done
+      - name: Start Nginx, three gateways, the product service and Redis
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: One shared limit across the instances
+        shell: pwsh
+        run: ./qa/run-shared-limit-test.ps1
+      - name: Postman collection
+        shell: pwsh
+        run: ./qa/run-postman.ps1 -BaseUrl http://localhost:8090
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs --tail 100
