@@ -2,14 +2,46 @@ spring:
   application:
     name: rate-limiter
 
-  redis:
-    host: localhost
-    port: 6379
-    timeout: 2000ms
+  # Reads secrets from a local .env file if there is one (see .env.example)
+  config:
+    import: "optional:file:.env[.properties]"
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
+
+  # How long the gateway waits for a backend service
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 5s
 
 server:
   port: 8080
 
+# Where requests to /api/products are forwarded
+gateway:
+  products-url: ${PRODUCTS_URL:http://localhost:8081}
+
+# No defaults on purpose: the app refuses to start if a secret is missing.
+auth:
+  jwt-secret: ${JWT_SECRET}
+  demo-user-password: ${DEMO_USER_PASSWORD}
+  demo-admin-password: ${DEMO_ADMIN_PASSWORD}
+  token-minutes: 15
+
+# capacity              = largest burst one client can send
+# refill-tokens         = tokens added per refill period
+# refill-period-seconds = length of the refill period
 rate-limiter:
-  default-limit: 10
-  window-seconds: 60
+  limits:
+    user:
+      capacity: 10
+      refill-tokens: 10
+      refill-period-seconds: 60
+    admin:
+      capacity: 50
+      refill-tokens: 50
+      refill-period-seconds: 60
